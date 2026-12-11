@@ -1,5 +1,10 @@
 # 📘 QuizifyAI
 
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white&style=for-the-badge)
+![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white&style=for-the-badge)
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white&style=for-the-badge)
+![Groq](https://img.shields.io/badge/LLM-Groq-F55036?style=for-the-badge)
+
 An interactive **Streamlit app** powered by **LangChain** and **Groq LLMs** that helps students learn faster by turning PDF study material into:
 
 * **Q\&A (Question–Answer pairs)**
@@ -8,6 +13,8 @@ An interactive **Streamlit app** powered by **LangChain** and **Groq LLMs** that
 * **Summaries**
 
 Upload your PDF, select a mode, and generate high-quality study content instantly.
+
+🌐 **[Live Demo](https://quizify-ai12.streamlit.app/)**
 
 ---
 
@@ -28,22 +35,11 @@ Upload your PDF, select a mode, and generate high-quality study content instantl
 
 ## 🛠️ Installation & Running
 
-## 🔑 Setting up Groq API Key
-
-For this project, you need a **Groq API key**.
-
-1. Sign up at [Groq](https://console.groq.com/) and get your API key.
-2. Create a `.env` file in the root folder and add:
-
-```bash
-echo "GROQ_API_KEY=your_api_key_here" > .env
-```
-
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/fns12/quizify-ai.git
-cd quizify-ai
+git clone https://github.com/fns12/quizify_ai.git
+cd quizify_ai
 ```
 
 ### 2. Create virtual environment & install dependencies
@@ -56,19 +52,30 @@ venv\Scripts\activate      # Windows
 pip install -r requirements.txt
 ```
 
-### 3. Run the app with Streamlit:
+### 3. Set up your Groq API key
+
+1. Sign up at [Groq](https://console.groq.com/) and get your API key.
+2. Create a `.env` file in the root folder:
+
+```bash
+echo "GROQ_API_KEY=your_api_key_here" > .env
+```
+
+### 4. Run the app
 
 ```bash
 streamlit run main.py
 ```
+
 ---
-## 🚀 Using the Live Demo
 
-You can try the deployed app here: **[Live Demo](https://quizify-ai12.streamlit.app/)**
+## 🌐 Using the Live Demo
 
-When running the demo, you need to provide your **GROQ API Key**:
+Try the deployed app here: **[Live Demo](https://quizify-ai12.streamlit.app/)**
 
-  1. Go to manage app,click the **three dots (⋮)** → **Settings** → **Secrets**.
+If you deploy your own copy on Streamlit Cloud, add your **Groq API key** as a secret:
+
+  1. Go to **Manage app** → click the **three dots (⋮)** → **Settings** → **Secrets**.
   2. Add your key in the following format:
 
      ```
@@ -91,18 +98,12 @@ When running the demo, you need to provide your **GROQ API Key**:
 ## 📂 Project Structure
 
 ```
-quizify-ai/
-│── main.py              # Main Streamlit app
-│── requirements.txt    # Python dependencies
-│── .env.example        # Example env file (ignored in git)
-│── README.md           # Project documentation
+quizify_ai/
+├── main.py            # Main Streamlit app
+├── notebook/          # Development notebook
+├── requirements.txt   # Python dependencies
+└── README.md
 ```
-
----
-
-## 📸 Screenshots (Optional)
-
-*Add screenshots here of the interface and output.*
 
 ---
 
@@ -139,7 +140,3 @@ Pull requests are welcome! For major changes, please open an issue first to disc
 ## 📜 License
 
 MIT License
-
-
-
- 
