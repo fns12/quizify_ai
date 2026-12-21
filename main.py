@@ -2,12 +2,20 @@ import streamlit as st
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_groq import ChatGroq
+import logging
+import math
 import os
 from dotenv import load_dotenv
 import tempfile
 
 st.title("📘 QuizifyAI")
 st.subheader("Generate MCQs, QnA, Flashcards, or a Summary from your PDF")
+
+MODEL_NAME = "openai/gpt-oss-120b"
+# Groq's free plan allows few requests and tokens per minute, so use a small
+# number of large chunks. Longer PDFs are sampled evenly from start to end.
+CHUNK_SIZE = 8000
+MAX_CHUNKS = 6
 
 # ===============================
 # Helper Functions
@@ -20,31 +28,42 @@ def load_file(uploaded_file):
             tmp_path = tmp_file.name
         
         # Pass temp path to PyPDFLoader
-        loader = PyPDFLoader(tmp_path)
-        docs = loader.load()
-        return docs
+        try:
+            return PyPDFLoader(tmp_path).load()
+        finally:
+            os.remove(tmp_path)
     else:
         return None
 
 
 def get_chunks(docs):
+    # Join the pages first so that short pages share a chunk
+    text = "\n\n".join(doc.page_content for doc in docs if doc.page_content.strip())
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=100
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=200
     )
-    return splitter.split_documents(docs)
+    return splitter.split_text(text)
+
+def sample_chunks(chunks):
+    if len(chunks) <= MAX_CHUNKS:
+        return chunks
+    step = (len(chunks) - 1) / (MAX_CHUNKS - 1)
+    return [chunks[round(i * step)] for i in range(MAX_CHUNKS)]
 
 def get_llm():
     load_dotenv()
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        raise ValueError("❌ GROQ_API_KEY not found. Please set it in your .env file.")
+        st.error("❌ GROQ_API_KEY not found. Please set it in your .env file.")
+        st.stop()
     
     return ChatGroq(
         temperature=0.1,
         groq_api_key=api_key,
-        #llama-3.3-70b-versatile
-        model_name="llama-3.3-70b-versatile"
+        model_name=MODEL_NAME,
+        reasoning_effort="low",
+        max_retries=4
     )
 
 def generate_prompt(llm, mode, num_questions, difficulty, chunk_text):
@@ -108,12 +127,20 @@ def generate_prompt(llm, mode, num_questions, difficulty, chunk_text):
     return llm.invoke(prompt)
 
 def consolidated_result(llm, mode, num_questions, difficulty, chunks):
+    # Share the questions between chunks, with one spare each for duplicates
+    per_chunk = num_questions
+    if num_questions and len(chunks) > 1:
+        per_chunk = math.ceil(num_questions / len(chunks)) + 1
+
     output = []
     for chunk in chunks:
-        result = generate_prompt(llm, mode, num_questions, difficulty, chunk.page_content)
+        result = generate_prompt(llm, mode, per_chunk, difficulty, chunk)
         output.append(result)
 
-    joined_outputs = [o.content for o in output]
+    if len(output) == 1:
+        return output[0].content
+
+    joined_outputs = "\n\n".join(o.content for o in output)
 
     prompt = f"Here are {mode} generated from different chunks:\n\n{joined_outputs}\n\n"
 
@@ -136,6 +163,12 @@ uploaded_file = st.file_uploader("📂 Upload a PDF file", type=["pdf"])
 if uploaded_file:
     docs = load_file(uploaded_file)
     chunks = get_chunks(docs)
+    if not chunks:
+        st.error("No text found in this PDF. It may be a scanned document.")
+        st.stop()
+    if len(chunks) > MAX_CHUNKS:
+        st.info("This is a long PDF, so questions and summaries use sections sampled across it, not every page.")
+        chunks = sample_chunks(chunks)
     llm = get_llm()
 
     mode = st.radio("Choose a mode:", ["QNA", "MCQS", "Flashcards", "Summary"])
@@ -143,10 +176,15 @@ if uploaded_file:
     num_questions, difficulty = None, None
     if mode in ["QNA", "MCQS", "Flashcards"]:
         difficulty = st.selectbox("Select difficulty level:", ["Easy", "Medium", "Hard"])
-        num_questions = st.number_input("Enter number of questions:", min_value=1, step=1, max_value=50)
+        num_questions = st.number_input("Enter number of questions:", min_value=1, step=1, max_value=30)
 
     if st.button("🚀 Generate"):
         with st.spinner("Generating..."):
-            result = consolidated_result(llm, mode, num_questions, difficulty, chunks)
+            try:
+                result = consolidated_result(llm, mode, num_questions, difficulty, chunks)
+            except Exception:
+                logging.exception("Groq request failed")
+                st.error("The language model request failed. Please wait a minute and try again.")
+                st.stop()
         st.success("✅ Done!")
         st.text_area("Result:", result, height=400)
