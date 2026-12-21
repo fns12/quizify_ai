@@ -155,6 +155,10 @@ def consolidated_result(llm, mode, num_questions, difficulty, chunks):
 
     return llm.invoke(prompt).content
 
+def to_markdown(text):
+    # Keep the model's line breaks, and stop "$" from being read as a formula
+    return "\n".join(line.rstrip() + "  " for line in text.replace("$", "\\$").splitlines())
+
 # ===============================
 # Streamlit App
 # ===============================
@@ -187,4 +191,7 @@ if uploaded_file:
                 st.error("The language model request failed. Please wait a minute and try again.")
                 st.stop()
         st.success("✅ Done!")
-        st.text_area("Result:", result, height=400)
+        with st.container(border=True):
+            st.markdown(to_markdown(result))
+        with st.expander("Copy as plain text"):
+            st.code(result, language=None, wrap_lines=True)
