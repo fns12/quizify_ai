@@ -20,8 +20,8 @@ Upload your PDF, select a mode, and generate high-quality study content instantl
 
 ## 🚀 Features
 
-* 📂 **Upload PDFs** and automatically split them into manageable chunks.
-* 🤖 **LLM-powered generation** using Groq’s `llama-3.3-70b-versatile` model.
+* 📂 **Upload PDFs** and automatically split them into manageable chunks (long PDFs are sampled evenly to stay within Groq’s free limits).
+* 🤖 **LLM-powered generation** using Groq’s `openai/gpt-oss-120b` model.
 * 📝 **Modes Available**:
 
   * Q\&A pairs

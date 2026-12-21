@@ -1,6 +1,6 @@
-langchain
-langchain-community
-langchain-groq
+langchain-community>=0.4,<0.5
+langchain-text-splitters>=1.0,<2
+langchain-groq>=1.0,<2
 pypdf
 streamlit
 python-dotenv
